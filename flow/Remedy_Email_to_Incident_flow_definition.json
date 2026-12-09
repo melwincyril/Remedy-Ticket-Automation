@@ -1,0 +1,1046 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_office365": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "gig_sharedoffice365"
+        },
+        "api": {
+          "name": "shared_office365"
+        }
+      },
+      "shared_office365users": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "gig_sharedoffice365users"
+        },
+        "api": {
+          "name": "shared_office365users"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        }
+      },
+      "triggers": {
+        "When_a_new_email_arrives_in_a_shared_mailbox_(V2)": {
+          "type": "OpenApiConnection",
+          "inputs": {
+            "parameters": {
+              "mailboxAddress": "servicedesk@godrejinds.com",
+              "importance": "Any",
+              "includeAttachments": false,
+              "folderId": "Id::AAMkAGM0M2M2NjdhLWM3M2UtNDk2ZC04NjVjLWUyZDcyYjBlY2JmMAAuAAAAAAB1h1avI-G3Q41Nqbl0vG7JAQBOkd7P2u8wRYX_bNEoFw9VAAIp_YLZAAA="
+            },
+            "host": {
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365",
+              "connection": "shared_office365",
+              "operationId": "SharedMailboxOnNewEmailV2"
+            }
+          },
+          "recurrence": {
+            "interval": 1,
+            "frequency": "Minute"
+          },
+          "runtimeConfiguration": {
+            "concurrency": {
+              "runs": 1
+            }
+          },
+          "splitOn": "@triggerOutputs()?['body/value']",
+          "metadata": {
+            "operationMetadataId": "f93fe135-0803-4451-ac26-e23f03805f18",
+            "Id::AAMkAGM0M2M2NjdhLWM3M2UtNDk2ZC04NjVjLWUyZDcyYjBlY2JmMAAuAAAAAAB1h1avI-G3Q41Nqbl0vG7JAQBOkd7P2u8wRYX_bNEoFw9VAAIp_YLZAAA=": "AAEBOT"
+          }
+        }
+      },
+      "actions": {
+        "Config": {
+          "type": "Compose",
+          "inputs": {
+            "RemedyBaseUrl": "https://godrejservicehub-qa-restapi.onbmc.com",
+            "RemedyUsername": "appadmin",
+            "SharedMailbox": "servicedesk@godrejinds.com",
+            "AdminEmail": "manoj.kumar05@godrejinds.com",
+            "DefaultImpact": "4-Minor/Localized",
+            "DefaultUrgency": "4-Low",
+            "ServiceType": "User Service Restoration",
+            "ReportedSource": "Direct Input",
+            "IncidentStatus": "Assigned",
+            "Company": "GIL - Corporate",
+            "AssignedGroup": "Servicedesk",
+            "AssignedSupportCompany": "GILAC",
+            "AssignedSupportOrganization": "EUS",
+            "CategorizationTier1": "End Users Services",
+            "CategorizationTier2": "Laptop",
+            "CategorizationTier3": "Login issue",
+            "RequesterFirstName": "Email",
+            "RequesterLastName": "Requester",
+            "WOPriority": "Low",
+            "WOStatus": "Assigned",
+            "WOCompany": "GIL - Corporate",
+            "WOLocationCompany": "GIL - Corporate",
+            "WOSupportCompany": "GILAC",
+            "WOSupportOrganization": "EUS",
+            "WOSupportGroup": "Servicedesk",
+            "WOManagerGroup": "Servicedesk",
+            "CompanyByDomain": {
+              "godrejinds.com": "GIL - Corporate"
+            },
+            "WOTier1": "End Users Services",
+            "WOReportedSource": "Direct Input",
+            "TieBreak": "Incident",
+            "AllowBodyOnlyMatch": false,
+            "ThreadMarkers": [
+              "remedy ref:",
+              "logged in remedy as",
+              "inc000",
+              "wo000"
+            ],
+            "WorkOrderKeywords": [
+              "work order",
+              "service request",
+              "new request",
+              "request for",
+              "install",
+              "installation",
+              "access request",
+              "need access",
+              "onboarding",
+              "new joiner",
+              "software request",
+              "provision",
+              "laptop configuration",
+              "need",
+              "need new mouse",
+              "need standby laptop",
+              "new software"
+            ],
+            "SubjectKeywords": [
+              "not working",
+              "not responding",
+              "error",
+              "issue",
+              "problem",
+              "failed",
+              "failure",
+              "unable",
+              "cannot",
+              "can't",
+              "crash",
+              "stuck",
+              "outage",
+              "slow"
+            ]
+          },
+          "runAfter": {}
+        },
+        "Is_real_requester_mail": {
+          "type": "If",
+          "description": "Skips mail from the service desk mailbox itself, auto-replies and bounces so the flow cannot loop. Everything else is read, classified and checked against the thread.",
+          "expression": {
+            "and": [
+              {
+                "not": {
+                  "equals": [
+                    "@toLower(coalesce(triggerOutputs()?['body/from'],''))",
+                    "@toLower(outputs('Config')?['SharedMailbox'])"
+                  ]
+                }
+              },
+              {
+                "not": {
+                  "startsWith": [
+                    "@toLower(coalesce(triggerOutputs()?['body/subject'],''))",
+                    "automatic reply"
+                  ]
+                }
+              },
+              {
+                "not": {
+                  "startsWith": [
+                    "@toLower(coalesce(triggerOutputs()?['body/subject'],''))",
+                    "undeliverable"
+                  ]
+                }
+              },
+              {
+                "not": {
+                  "startsWith": [
+                    "@toLower(coalesce(triggerOutputs()?['body/subject'],''))",
+                    "out of office"
+                  ]
+                }
+              }
+            ]
+          },
+          "actions": {
+            "Html_after_body": {
+              "type": "Compose",
+              "description": "Drops the <head> and <style> part of the email so CSS does not end up in the ticket.",
+              "inputs": "@if(contains(coalesce(triggerOutputs()?['body/body'],''),'<body'), last(split(coalesce(triggerOutputs()?['body/body'],''),'<body')), coalesce(triggerOutputs()?['body/body'],''))",
+              "metadata": {
+                "operationMetadataId": "0d77481b-4e04-4616-9e93-a637ffbf4092"
+              }
+            },
+            "Select_text_parts": {
+              "type": "Select",
+              "description": "Turns line-break tags into new lines, then removes every HTML tag.",
+              "inputs": {
+                "from": "@split(replace(replace(replace(replace(replace(outputs('Html_after_body'),'</p>',decodeUriComponent('%0A')),'</div>',decodeUriComponent('%0A')),'<br>',decodeUriComponent('%0A')),'<br/>',decodeUriComponent('%0A')),'<br />',decodeUriComponent('%0A')),'<')",
+                "select": "@if(contains(item(),'>'),join(skip(split(item(),'>'),1),'>'),item())"
+              },
+              "runAfter": {
+                "Html_after_body": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "46b15297-0153-4ce3-a92c-420ff9a7ccaf"
+              }
+            },
+            "Body_text": {
+              "type": "Compose",
+              "inputs": "@take(trim(replace(replace(replace(replace(replace(join(body('Select_text_parts'),''),'&nbsp;',' '),'&amp;','&'),'&lt;','<'),'&gt;','>'),'&quot;','\"')),30000)",
+              "runAfter": {
+                "Select_text_parts": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "f3f089c7-dc02-467c-8092-5eef3b4536c7"
+              }
+            },
+            "Lead_text": {
+              "type": "Compose",
+              "description": "The part of the email the sender actually wrote: text before the first 'From:' / 'Sent:' of quoted history, first 600 characters, lower case. Used for body keyword matching so old thread text and signatures do not decide the ticket type.",
+              "inputs": "@take(toLower(first(split(first(split(outputs('Body_text'),'From:')),'Sent:'))),600)",
+              "runAfter": {
+                "Body_text": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "71bbea72-9a10-4a06-a77a-716411ebb549"
+              }
+            },
+            "Match_inc_subject": {
+              "type": "Query",
+              "description": "Incident keywords found in the subject.",
+              "inputs": {
+                "from": "@outputs('Config')?['SubjectKeywords']",
+                "where": "@contains(toLower(coalesce(triggerOutputs()?['body/subject'],'')),toLower(item()))"
+              },
+              "runAfter": {
+                "Lead_text": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "dca1736e-8828-4da7-9011-8a696554b12d"
+              }
+            },
+            "Match_wo_subject": {
+              "type": "Query",
+              "description": "Work order keywords found in the subject.",
+              "inputs": {
+                "from": "@outputs('Config')?['WorkOrderKeywords']",
+                "where": "@contains(toLower(coalesce(triggerOutputs()?['body/subject'],'')),toLower(item()))"
+              },
+              "runAfter": {
+                "Lead_text": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "03bfdb74-ce19-49d1-ab74-fdbbb065d1cc"
+              }
+            },
+            "Match_inc_body": {
+              "type": "Query",
+              "description": "Incident keywords found in the lead text of the mail body.",
+              "inputs": {
+                "from": "@outputs('Config')?['SubjectKeywords']",
+                "where": "@contains(outputs('Lead_text'),toLower(item()))"
+              },
+              "runAfter": {
+                "Lead_text": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "c58ef454-ffe0-43a9-9437-c1bfaf633ccc"
+              }
+            },
+            "Match_wo_body": {
+              "type": "Query",
+              "description": "Work order keywords found in the lead text of the mail body.",
+              "inputs": {
+                "from": "@outputs('Config')?['WorkOrderKeywords']",
+                "where": "@contains(outputs('Lead_text'),toLower(item()))"
+              },
+              "runAfter": {
+                "Lead_text": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "1533adf8-3cf6-483b-b245-8675f2b1e007"
+              }
+            },
+            "Score_incident": {
+              "type": "Compose",
+              "description": "Subject matches count 10 each, body matches 1 each, so the subject line decides and the body only breaks ties.",
+              "inputs": "@add(mul(length(body('Match_inc_subject')),10),length(body('Match_inc_body')))",
+              "runAfter": {
+                "Match_inc_subject": [
+                  "Succeeded"
+                ],
+                "Match_wo_subject": [
+                  "Succeeded"
+                ],
+                "Match_inc_body": [
+                  "Succeeded"
+                ],
+                "Match_wo_body": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "b910c308-abd1-4e4e-968e-7a48df704754"
+              }
+            },
+            "Score_work_order": {
+              "type": "Compose",
+              "inputs": "@add(mul(length(body('Match_wo_subject')),10),length(body('Match_wo_body')))",
+              "runAfter": {
+                "Match_inc_subject": [
+                  "Succeeded"
+                ],
+                "Match_wo_subject": [
+                  "Succeeded"
+                ],
+                "Match_inc_body": [
+                  "Succeeded"
+                ],
+                "Match_wo_body": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "3743b85c-1764-412d-95d7-20cd0d17aa74"
+              }
+            },
+            "Decision": {
+              "type": "Compose",
+              "description": "Incident, WorkOrder or None. Open this action in run history to see why. Tie: Config TieBreak. If Config AllowBodyOnlyMatch is false, a mail needs a keyword in its subject.",
+              "inputs": "@if(or(and(equals(outputs('Score_incident'),0),equals(outputs('Score_work_order'),0)),and(equals(outputs('Config')?['AllowBodyOnlyMatch'],false),equals(add(length(body('Match_inc_subject')),length(body('Match_wo_subject'))),0))),'None',if(greater(outputs('Score_incident'),outputs('Score_work_order')),'Incident',if(greater(outputs('Score_work_order'),outputs('Score_incident')),'WorkOrder',outputs('Config')?['TieBreak'])))",
+              "runAfter": {
+                "Score_incident": [
+                  "Succeeded"
+                ],
+                "Score_work_order": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "63db287b-a11f-4cbd-bb77-9284d1a72fc8"
+              }
+            },
+            "Has_ticket_type": {
+              "type": "If",
+              "expression": {
+                "not": {
+                  "equals": [
+                    "@outputs('Decision')",
+                    "None"
+                  ]
+                }
+              },
+              "actions": {
+                "Get_requester_profile": {
+                  "type": "OpenApiConnection",
+                  "description": "Looks up the sender in Microsoft Entra ID for the greeting and the Work Order customer name. It may fail for external senders; the flow carries on either way.",
+                  "inputs": {
+                    "parameters": {
+                      "id": "@triggerOutputs()?['body/from']"
+                    },
+                    "host": {
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365users",
+                      "connection": "shared_office365users",
+                      "operationId": "UserProfile_V2"
+                    }
+                  },
+                  "metadata": {
+                    "operationMetadataId": "3d6731bb-a7df-47e9-8c8a-5cc92dda79d9"
+                  }
+                },
+                "Sender_company": {
+                  "type": "Compose",
+                  "description": "Customer Company and Location Company for the ticket, from the sender's e-mail: 1) Config CompanyByDomain (sender's domain -> exact Remedy company name), 2) company name in the sender's directory profile, 3) Config WOCompany.",
+                  "inputs": "@coalesce(outputs('Config')?['CompanyByDomain']?[last(split(toLower(coalesce(triggerOutputs()?['body/from'],'')),'@'))], if(empty(outputs('Get_requester_profile')?['body/companyName']),null,outputs('Get_requester_profile')?['body/companyName']), outputs('Config')?['WOCompany'])",
+                  "runAfter": {
+                    "Get_requester_profile": [
+                      "Succeeded",
+                      "Failed",
+                      "TimedOut"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "8f49cde6-4872-40fb-b73c-90fa370f34b0"
+                  }
+                },
+                "Matching_thread_markers": {
+                  "type": "Query",
+                  "description": "Looks for earlier ticket evidence in the whole email body, including quoted history of the thread: our own 'Remedy ref:' line or an INC/WO number.",
+                  "inputs": {
+                    "from": "@outputs('Config')?['ThreadMarkers']",
+                    "where": "@contains(toLower(outputs('Body_text')),toLower(item()))"
+                  },
+                  "runAfter": {
+                    "Sender_company": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "48e6e9b7-4b04-446a-86da-7cd5fed7ee27"
+                  }
+                },
+                "Norm_subject_1": {
+                  "type": "Compose",
+                  "inputs": "@if(startsWith(toLower(coalesce(triggerOutputs()?['body/subject'],'')),'re: '),substring(toLower(coalesce(triggerOutputs()?['body/subject'],'')),4),if(startsWith(toLower(coalesce(triggerOutputs()?['body/subject'],'')),'fw: '),substring(toLower(coalesce(triggerOutputs()?['body/subject'],'')),4),if(startsWith(toLower(coalesce(triggerOutputs()?['body/subject'],'')),'fwd: '),substring(toLower(coalesce(triggerOutputs()?['body/subject'],'')),5),toLower(coalesce(triggerOutputs()?['body/subject'],'')))))",
+                  "runAfter": {
+                    "Matching_thread_markers": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "3ffcbc62-2dae-4e88-a6c1-d000f1ed583e"
+                  }
+                },
+                "Norm_subject": {
+                  "type": "Compose",
+                  "inputs": "@trim(if(startsWith(outputs('Norm_subject_1'),'re: '),substring(outputs('Norm_subject_1'),4),if(startsWith(outputs('Norm_subject_1'),'fw: '),substring(outputs('Norm_subject_1'),4),if(startsWith(outputs('Norm_subject_1'),'fwd: '),substring(outputs('Norm_subject_1'),5),outputs('Norm_subject_1')))))",
+                  "runAfter": {
+                    "Norm_subject_1": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "ce728568-ef99-4ebd-adfc-f30b72d5daa7"
+                  }
+                },
+                "Is_reply_mail": {
+                  "type": "Compose",
+                  "inputs": "@or(startsWith(toLower(coalesce(triggerOutputs()?['body/subject'],'')),'re:'),startsWith(toLower(coalesce(triggerOutputs()?['body/subject'],'')),'fw:'),startsWith(toLower(coalesce(triggerOutputs()?['body/subject'],'')),'fwd:'))",
+                  "runAfter": {
+                    "Norm_subject": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "d1a1eecb-4c9e-46f6-9eff-de849dbe2d9e"
+                  }
+                },
+                "Get_sent_items": {
+                  "type": "OpenApiConnection",
+                  "description": "Reads the latest 50 Sent Items of the shared mailbox to find our own confirmation on this conversation. If it fails, the flow relies on the markers in the quoted mail text.",
+                  "inputs": {
+                    "parameters": {
+                      "folderPath": "Sent Items",
+                      "fetchOnlyUnread": false,
+                      "mailboxAddress": "@outputs('Config')?['SharedMailbox']",
+                      "includeAttachments": false,
+                      "top": 50
+                    },
+                    "host": {
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365",
+                      "connection": "shared_office365",
+                      "operationId": "GetEmailsV3"
+                    }
+                  },
+                  "runAfter": {
+                    "Is_reply_mail": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "4643c4e8-9050-402a-90b7-b45d128f2b29"
+                  }
+                },
+                "Existing_in_sent": {
+                  "type": "Query",
+                  "description": "Sent confirmations on this conversation (same conversation id, or a reply to the same subject that carries our 'Remedy ref' line).",
+                  "inputs": {
+                    "from": "@coalesce(outputs('Get_sent_items')?['body/value'],json('[]'))",
+                    "where": "@or(equals(coalesce(item()?['conversationId'],'-'),coalesce(triggerOutputs()?['body/conversationId'],'?')),and(equals(outputs('Is_reply_mail'),true),contains(toLower(coalesce(item()?['subject'],'')),outputs('Norm_subject')),contains(toLower(coalesce(item()?['body'],'')),'remedy ref:')))"
+                  },
+                  "runAfter": {
+                    "Get_sent_items": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "1dc70ac0-cc5e-4d2c-b719-fc3707aa69ed"
+                  }
+                },
+                "Already_ticketed": {
+                  "type": "Compose",
+                  "description": "true = a ticket was already raised for this mail conversation, so nothing new is created.",
+                  "inputs": "@or(greater(length(body('Matching_thread_markers')),0),greater(if(equals(actions('Existing_in_sent')?['status'],'Succeeded'),length(body('Existing_in_sent')),0),0))",
+                  "runAfter": {
+                    "Existing_in_sent": [
+                      "Succeeded",
+                      "Skipped",
+                      "Failed"
+                    ],
+                    "Get_sent_items": [
+                      "Succeeded",
+                      "Failed",
+                      "TimedOut"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "8bd2a9f6-fa76-4847-b761-d1916d29080a"
+                  }
+                },
+                "Skip_or_create": {
+                  "type": "If",
+                  "description": "Ticket already exists for this thread -> do nothing. Otherwise create an incident or a work order from the Decision.",
+                  "expression": {
+                    "equals": [
+                      "@outputs('Already_ticketed')",
+                      false
+                    ]
+                  },
+                  "actions": {
+                    "Route_by_type": {
+                      "type": "If",
+                      "expression": {
+                        "equals": [
+                          "@outputs('Decision')",
+                          "Incident"
+                        ]
+                      },
+                      "actions": {
+                        "Try_create_incident": {
+                          "type": "Scope",
+                          "actions": {
+                            "Remedy_login": {
+                              "type": "Http",
+                              "description": "The service-account password is stored in the Body expression, inside the quotes after 'password='. Inputs and outputs are hidden in run history.",
+                              "inputs": {
+                                "uri": "@{outputs('Config')?['RemedyBaseUrl']}/api/jwt/login",
+                                "method": "POST",
+                                "headers": {
+                                  "Content-Type": "application/x-www-form-urlencoded"
+                                },
+                                "body": "@concat('username=',encodeUriComponent(outputs('Config')?['RemedyUsername']),'&password=',encodeUriComponent('<REMEDY_SERVICE_ACCOUNT_PASSWORD>'))"
+                              },
+                              "runtimeConfiguration": {
+                                "secureData": {
+                                  "properties": [
+                                    "inputs",
+                                    "outputs"
+                                  ]
+                                }
+                              },
+                              "metadata": {
+                                "operationMetadataId": "07193965-70af-408a-a651-b539f519e678"
+                              }
+                            },
+                            "Create_Remedy_incident": {
+                              "type": "Http",
+                              "description": "Payload follows the Helix REST API guide (QA). The requester is matched by 'Internet E-mail' = the sender's address. Values come from Config.",
+                              "inputs": {
+                                "uri": "@{outputs('Config')?['RemedyBaseUrl']}/api/arsys/v1/entry/HPD:IncidentInterface_Create?fields=values(Incident%20Number)",
+                                "method": "POST",
+                                "headers": {
+                                  "Content-Type": "application/json",
+                                  "Authorization": "@concat('AR-JWT ',body('Remedy_login'))"
+                                },
+                                "body": {
+                                  "values": {
+                                    "Description": "@take(coalesce(triggerOutputs()?['body/subject'],'(no subject)'),100)",
+                                    "Detailed_Decription": "@concat('Raised automatically from email. Sender: ', triggerOutputs()?['body/from'], decodeUriComponent('%0A'), decodeUriComponent('%0A'), outputs('Body_text'))",
+                                    "Urgency": "@outputs('Config')?['DefaultUrgency']",
+                                    "Impact": "@outputs('Config')?['DefaultImpact']",
+                                    "Company": "@outputs('Config')?['Company']",
+                                    "Status": "@outputs('Config')?['IncidentStatus']",
+                                    "Assigned Group": "@outputs('Config')?['AssignedGroup']",
+                                    "Assigned Support Company": "@outputs('Config')?['AssignedSupportCompany']",
+                                    "Assigned Support Organization": "@outputs('Config')?['AssignedSupportOrganization']",
+                                    "Categorization Tier 1": "@outputs('Config')?['CategorizationTier1']",
+                                    "Categorization Tier 2": "@outputs('Config')?['CategorizationTier2']",
+                                    "Categorization Tier 3": "@outputs('Config')?['CategorizationTier3']",
+                                    "Reported Source": "@outputs('Config')?['ReportedSource']",
+                                    "Internet E-mail": "@triggerOutputs()?['body/from']",
+                                    "Service_Type": "@outputs('Config')?['ServiceType']"
+                                  }
+                                }
+                              },
+                              "runAfter": {
+                                "Remedy_login": [
+                                  "Succeeded"
+                                ]
+                              },
+                              "runtimeConfiguration": {
+                                "secureData": {
+                                  "properties": [
+                                    "inputs"
+                                  ]
+                                }
+                              },
+                              "metadata": {
+                                "operationMetadataId": "075c4d86-d787-4aae-a7a7-3396cc232389"
+                              }
+                            },
+                            "Incident_number": {
+                              "type": "Compose",
+                              "inputs": "@if(contains(string(body('Create_Remedy_incident')),'Incident Number'), body('Create_Remedy_incident')?['values']?['Incident Number'], last(split(coalesce(outputs('Create_Remedy_incident')?['headers']?['Location'],'unknown'),'/')))",
+                              "runAfter": {
+                                "Create_Remedy_incident": [
+                                  "Succeeded"
+                                ]
+                              },
+                              "metadata": {
+                                "operationMetadataId": "30f46ca9-4adf-4aca-99b6-c482aa4c7667"
+                              }
+                            }
+                          },
+                          "metadata": {
+                            "operationMetadataId": "fa6e3ffb-1890-4955-b134-0cc41c77f4b3"
+                          }
+                        },
+                        "Reply_with_incident_number": {
+                          "type": "OpenApiConnection",
+                          "description": "Replies on the SAME email thread from the shared mailbox (Reply to email V3), so the requester's conversation stays one thread. If this step fails, the fallback below sends a normal email with the number.",
+                          "inputs": {
+                            "parameters": {
+                              "messageId": "@triggerOutputs()?['body/id']",
+                              "replyParameters/Body": "@concat('<p>', if(empty(outputs('Get_requester_profile')?['body/givenName']),'Hello,',concat('Hello ',outputs('Get_requester_profile')?['body/givenName'],',')), '</p><p>Your request has been logged in Remedy as incident <b>', outputs('Incident_number'), '</b>.</p><p>The IT Service Desk will contact you. Please reply on this email thread for any follow-up: no new ticket will be raised for this conversation.</p><p style=\"color:#717171\">Remedy ref: ', outputs('Incident_number'), '</p>')",
+                              "replyParameters/ReplyAll": false,
+                              "mailboxAddress": "@outputs('Config')?['SharedMailbox']"
+                            },
+                            "host": {
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365",
+                              "connection": "shared_office365",
+                              "operationId": "ReplyToV3"
+                            }
+                          },
+                          "runAfter": {
+                            "Try_create_incident": [
+                              "Succeeded"
+                            ]
+                          },
+                          "metadata": {
+                            "operationMetadataId": "bb1f6a88-17d7-4019-83cd-f618ae2b38a3"
+                          }
+                        },
+                        "Reply_incident_fallback": {
+                          "type": "OpenApiConnection",
+                          "description": "Used only if the threaded reply failed: sends a normal email carrying the ticket number and the 'Remedy ref' marker.",
+                          "inputs": {
+                            "parameters": {
+                              "emailMessage/To": "@triggerOutputs()?['body/from']",
+                              "emailMessage/Subject": "@concat('Incident ', outputs('Incident_number'), ' logged: ', coalesce(triggerOutputs()?['body/subject'],'(no subject)'))",
+                              "emailMessage/Body": "@concat('<p>', if(empty(outputs('Get_requester_profile')?['body/givenName']),'Hello,',concat('Hello ',outputs('Get_requester_profile')?['body/givenName'],',')), '</p><p>Your request has been logged in Remedy as incident <b>', outputs('Incident_number'), '</b>.</p><p>The IT Service Desk will contact you. Please reply on this email thread for any follow-up: no new ticket will be raised for this conversation.</p><p style=\"color:#717171\">Remedy ref: ', outputs('Incident_number'), '</p>')",
+                              "emailMessage/From": "@outputs('Config')?['SharedMailbox']",
+                              "emailMessage/Importance": "Normal"
+                            },
+                            "host": {
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365",
+                              "connection": "shared_office365",
+                              "operationId": "SendEmailV2"
+                            }
+                          },
+                          "runAfter": {
+                            "Reply_with_incident_number": [
+                              "Failed",
+                              "TimedOut"
+                            ]
+                          },
+                          "metadata": {
+                            "operationMetadataId": "0c3b53ac-144c-4878-8dcd-314dc2c6303a"
+                          }
+                        },
+                        "Notify_admin_of_failure": {
+                          "type": "OpenApiConnection",
+                          "inputs": {
+                            "parameters": {
+                              "emailMessage/To": "@outputs('Config')?['AdminEmail']",
+                              "emailMessage/Subject": "@concat('Remedy incident creation failed: ', coalesce(triggerOutputs()?['body/subject'],'(no subject)'))",
+                              "emailMessage/Body": "@concat('<p>The flow could not create a Remedy incident.</p><p><b>Sender:</b> ', triggerOutputs()?['body/from'], '<br><b>Subject:</b> ', coalesce(triggerOutputs()?['body/subject'],''), '<br><b>Decision:</b> ', outputs('Decision'), '<br><b>Login step:</b> ', actions('Remedy_login')?['status'], ' ', actions('Remedy_login')?['code'], '<br><b>Create step:</b> ', actions('Create_Remedy_incident')?['status'], ' ', actions('Create_Remedy_incident')?['code'], '<br><b>Remedy said:</b> ', string(coalesce(actions('Create_Remedy_incident')?['outputs']?['body'],'')), '</p><p><a href=\"https://make.powerautomate.com/environments/', workflow()?['tags']?['environmentName'], '/flows/', workflow()?['name'], '/runs/', workflow()?['run']?['name'], '\">Open this run</a></p>')",
+                              "emailMessage/Importance": "High"
+                            },
+                            "host": {
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365",
+                              "connection": "shared_office365",
+                              "operationId": "SendEmailV2"
+                            }
+                          },
+                          "runAfter": {
+                            "Try_create_incident": [
+                              "Failed",
+                              "TimedOut"
+                            ]
+                          },
+                          "metadata": {
+                            "operationMetadataId": "bf3c71bf-58fd-43f0-954e-48829a79c6ea"
+                          }
+                        },
+                        "Move_email_(V2)": {
+                          "type": "OpenApiConnection",
+                          "inputs": {
+                            "parameters": {
+                              "messageId": "@triggerOutputs()?['body/id']",
+                              "folderPath": "Id::AAMkAGM0M2M2NjdhLWM3M2UtNDk2ZC04NjVjLWUyZDcyYjBlY2JmMAAuAAAAAAB1h1avI-G3Q41Nqbl0vG7JAQBOkd7P2u8wRYX_bNEoFw9VAAxLwGA3AAA="
+                            },
+                            "host": {
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365",
+                              "connection": "shared_office365",
+                              "operationId": "MoveV2"
+                            }
+                          },
+                          "runAfter": {
+                            "Reply_incident_fallback": [
+                              "Succeeded",
+                              "Skipped"
+                            ]
+                          },
+                          "metadata": {
+                            "Id::AAMkAGM0M2M2NjdhLWM3M2UtNDk2ZC04NjVjLWUyZDcyYjBlY2JmMAAuAAAAAAB1h1avI-G3Q41Nqbl0vG7JAQBOkd7P2u8wRYX_bNEoFw9VAAdE_nMcAAA=": "Automation Requests",
+                            "Id::AAMkAGM0M2M2NjdhLWM3M2UtNDk2ZC04NjVjLWUyZDcyYjBlY2JmMAAuAAAAAAB1h1avI-G3Q41Nqbl0vG7JAQBOkd7P2u8wRYX_bNEoFw9VAAxLwGA3AAA=": "Automation"
+                          }
+                        },
+                        "Delay": {
+                          "type": "Wait",
+                          "inputs": {
+                            "interval": {
+                              "count": 20,
+                              "unit": "Second"
+                            }
+                          },
+                          "runAfter": {
+                            "Move_email_(V2)": [
+                              "Succeeded"
+                            ]
+                          }
+                        },
+                        "Get_reply_mail": {
+                          "type": "OpenApiConnection",
+                          "inputs": {
+                            "parameters": {
+                              "importance": "Any",
+                              "fetchOnlyWithAttachment": false,
+                              "folderPath": "Id::AAMkAGM0M2M2NjdhLWM3M2UtNDk2ZC04NjVjLWUyZDcyYjBlY2JmMAAuAAAAAAB1h1avI-G3Q41Nqbl0vG7JAQCFm5aqEWpCSrYezrpgez6zAAAAJt-LAAA=",
+                              "fetchOnlyUnread": true,
+                              "includeAttachments": false,
+                              "top": 10
+                            },
+                            "host": {
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365",
+                              "connection": "shared_office365",
+                              "operationId": "GetEmailsV3"
+                            }
+                          },
+                          "runAfter": {
+                            "Delay": [
+                              "Succeeded"
+                            ]
+                          },
+                          "metadata": {
+                            "Id::AAMkAGM0M2M2NjdhLWM3M2UtNDk2ZC04NjVjLWUyZDcyYjBlY2JmMAAuAAAAAAB1h1avI-G3Q41Nqbl0vG7JAQCFm5aqEWpCSrYezrpgez6zAAAAJt-LAAA=": "Sent Items"
+                          }
+                        },
+                        "Reply_of_this_thread": {
+                          "type": "Query",
+                          "inputs": {
+                            "from": "@outputs('Get_reply_mail')?['body/value']",
+                            "where": "@or(equals(coalesce(item()?['conversationId'],'-'),coalesce(triggerOutputs()?['body/conversationId'],'?')),and(contains(toLower(coalesce(item()?['subject'],'')),outputs('Norm_subject')),contains(toLower(coalesce(item()?['body'],'')),'remedy ref:')))"
+                          },
+                          "runAfter": {
+                            "Get_reply_mail": [
+                              "Succeeded"
+                            ]
+                          }
+                        },
+                        "Apply_to_each": {
+                          "type": "Foreach",
+                          "foreach": "@body('Reply_of_this_thread')",
+                          "actions": {
+                            "Move_email_(V2)_1": {
+                              "type": "OpenApiConnection",
+                              "inputs": {
+                                "parameters": {
+                                  "messageId": "@item()?['id']",
+                                  "folderPath": "Id::AAMkAGM0M2M2NjdhLWM3M2UtNDk2ZC04NjVjLWUyZDcyYjBlY2JmMAAuAAAAAAB1h1avI-G3Q41Nqbl0vG7JAQBOkd7P2u8wRYX_bNEoFw9VAAxLwGA3AAA="
+                                },
+                                "host": {
+                                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365",
+                                  "connection": "shared_office365",
+                                  "operationId": "MoveV2"
+                                }
+                              },
+                              "metadata": {
+                                "Id::AAMkAGM0M2M2NjdhLWM3M2UtNDk2ZC04NjVjLWUyZDcyYjBlY2JmMAAuAAAAAAB1h1avI-G3Q41Nqbl0vG7JAQBOkd7P2u8wRYX_bNEoFw9VAAdE_nMcAAA=": "Automation Requests",
+                                "Id::AAMkAGM0M2M2NjdhLWM3M2UtNDk2ZC04NjVjLWUyZDcyYjBlY2JmMAAuAAAAAAB1h1avI-G3Q41Nqbl0vG7JAQBOkd7P2u8wRYX_bNEoFw9VAAxLwGA3AAA=": "Automation"
+                              }
+                            }
+                          },
+                          "runAfter": {
+                            "Reply_of_this_thread": [
+                              "Succeeded"
+                            ]
+                          }
+                        }
+                      },
+                      "else": {
+                        "actions": {
+                          "Try_create_work_order": {
+                            "type": "Scope",
+                            "actions": {
+                              "Remedy_login_WO": {
+                                "type": "Http",
+                                "description": "The service-account password is stored in the Body expression, inside the quotes after 'password='. Inputs and outputs are hidden in run history.",
+                                "inputs": {
+                                  "uri": "@{outputs('Config')?['RemedyBaseUrl']}/api/jwt/login",
+                                  "method": "POST",
+                                  "headers": {
+                                    "Content-Type": "application/x-www-form-urlencoded"
+                                  },
+                                  "body": "@concat('username=',encodeUriComponent(outputs('Config')?['RemedyUsername']),'&password=',encodeUriComponent('<REMEDY_SERVICE_ACCOUNT_PASSWORD>'))"
+                                },
+                                "runtimeConfiguration": {
+                                  "secureData": {
+                                    "properties": [
+                                      "inputs",
+                                      "outputs"
+                                    ]
+                                  }
+                                },
+                                "metadata": {
+                                  "operationMetadataId": "3a1b47f1-e27f-42ab-b337-ffdf291bb48b"
+                                }
+                              },
+                              "Create_Remedy_work_order": {
+                                "type": "Http",
+                                "description": "DRAFT payload: field names follow the standard Helix Work Order form and must be confirmed against the Remedy team's Work Order sample. Values come from Config (WO...).",
+                                "inputs": {
+                                  "uri": "@{outputs('Config')?['RemedyBaseUrl']}/api/arsys/v1/entry/WOI:WorkOrderInterface_Create",
+                                  "method": "POST",
+                                  "headers": {
+                                    "Content-Type": "application/json",
+                                    "Authorization": "@concat('AR-JWT ',body('Remedy_login_WO'))"
+                                  },
+                                  "body": {
+                                    "values": {
+                                      "Summary": "@if(empty(coalesce(triggerOutputs()?['body/subject'],'')),'(no subject)',take(triggerOutputs()?['body/subject'],100))",
+                                      "Detailed Description": "@concat('Raised automatically from email. Sender: ', triggerOutputs()?['body/from'], decodeUriComponent('%0A'), decodeUriComponent('%0A'), outputs('Body_text'))",
+                                      "Company": "@outputs('Config')?['WOCompany']",
+                                      "Customer Company": "@outputs('Sender_company')",
+                                      "Location Company": "@outputs('Sender_company')",
+                                      "Customer First Name": "@if(empty(outputs('Get_requester_profile')?['body/givenName']), outputs('Config')?['RequesterFirstName'], outputs('Get_requester_profile')?['body/givenName'])",
+                                      "Customer Last Name": "@if(empty(outputs('Get_requester_profile')?['body/surname']), outputs('Config')?['RequesterLastName'], outputs('Get_requester_profile')?['body/surname'])",
+                                      "Status": "@outputs('Config')?['WOStatus']",
+                                      "Reported Source": "@outputs('Config')?['WOReportedSource']",
+                                      "Internet E-mail": "@triggerOutputs()?['body/from']",
+                                      "Manager Support Group Name": "@outputs('Config')?['WOManagerGroup']",
+                                      "Support Group Name": "@outputs('Config')?['WOSupportGroup']",
+                                      "Support Company": "@outputs('Config')?['WOSupportCompany']",
+                                      "Support Organization": "@outputs('Config')?['WOSupportOrganization']",
+                                      "Categorization Tier 1": "@outputs('Config')?['WOTier1']"
+                                    }
+                                  }
+                                },
+                                "runAfter": {
+                                  "Remedy_login_WO": [
+                                    "Succeeded"
+                                  ]
+                                },
+                                "runtimeConfiguration": {
+                                  "secureData": {
+                                    "properties": [
+                                      "inputs"
+                                    ]
+                                  }
+                                },
+                                "metadata": {
+                                  "operationMetadataId": "d3838f34-1244-48b4-abf5-1b7024c5dd2b"
+                                }
+                              },
+                              "Work_order_number": {
+                                "type": "Compose",
+                                "inputs": "@coalesce(body('Get_work_order_details')?['values']?['WorkOrder_ID'], last(split(coalesce(outputs('Create_Remedy_work_order')?['headers']?['Location'],'unknown'),'/')))",
+                                "runAfter": {
+                                  "Get_work_order_details": [
+                                    "Succeeded"
+                                  ]
+                                },
+                                "metadata": {
+                                  "operationMetadataId": "ff21d15b-d80a-44cc-80d5-51a042763162"
+                                }
+                              },
+                              "Get_work_order_details": {
+                                "type": "Http",
+                                "inputs": {
+                                  "uri": "@outputs('Create_Remedy_work_order')?['headers']?['Location']",
+                                  "method": "GET",
+                                  "headers": {
+                                    "Authorization": "@{concat('AR-JWT ',body('Remedy_login_WO'))}"
+                                  }
+                                },
+                                "runAfter": {
+                                  "Create_Remedy_work_order": [
+                                    "Succeeded"
+                                  ]
+                                },
+                                "runtimeConfiguration": {
+                                  "contentTransfer": {
+                                    "transferMode": "Chunked"
+                                  }
+                                }
+                              }
+                            },
+                            "metadata": {
+                              "operationMetadataId": "3fb37e7b-2f8a-4365-9c4a-87a03ff5c753"
+                            }
+                          },
+                          "Reply_with_work_order_number": {
+                            "type": "OpenApiConnection",
+                            "description": "Replies on the SAME email thread from the shared mailbox (Reply to email V3), so the requester's conversation stays one thread. If this step fails, the fallback below sends a normal email with the number.",
+                            "inputs": {
+                              "parameters": {
+                                "messageId": "@triggerOutputs()?['body/id']",
+                                "replyParameters/Body": "@concat('<p>', if(empty(outputs('Get_requester_profile')?['body/givenName']),'Hello,',concat('Hello ',outputs('Get_requester_profile')?['body/givenName'],',')), '</p><p>Your request has been logged in Remedy as work order <b>', outputs('Work_order_number'), '</b>.</p><p>The IT Service Desk will contact you. Please reply on this email thread for any follow-up: no new ticket will be raised for this conversation.</p><p style=\"color:#717171\">Remedy ref: ', outputs('Work_order_number'), '</p>')",
+                                "replyParameters/ReplyAll": false,
+                                "mailboxAddress": "@outputs('Config')?['SharedMailbox']"
+                              },
+                              "host": {
+                                "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365",
+                                "connection": "shared_office365",
+                                "operationId": "ReplyToV3"
+                              }
+                            },
+                            "runAfter": {
+                              "Try_create_work_order": [
+                                "Succeeded"
+                              ]
+                            },
+                            "metadata": {
+                              "operationMetadataId": "c358288d-d262-47dd-8e2a-12f09fc7be91"
+                            }
+                          },
+                          "Reply_work_order_fallback": {
+                            "type": "OpenApiConnection",
+                            "description": "Used only if the threaded reply failed: sends a normal email carrying the ticket number and the 'Remedy ref' marker.",
+                            "inputs": {
+                              "parameters": {
+                                "emailMessage/To": "@triggerOutputs()?['body/from']",
+                                "emailMessage/Subject": "@concat('Work order ', outputs('Work_order_number'), ' logged: ', coalesce(triggerOutputs()?['body/subject'],'(no subject)'))",
+                                "emailMessage/Body": "@concat('<p>', if(empty(outputs('Get_requester_profile')?['body/givenName']),'Hello,',concat('Hello ',outputs('Get_requester_profile')?['body/givenName'],',')), '</p><p>Your request has been logged in Remedy as work order <b>', outputs('Work_order_number'), '</b>.</p><p>The IT Service Desk will contact you. Please reply on this email thread for any follow-up: no new ticket will be raised for this conversation.</p><p style=\"color:#717171\">Remedy ref: ', outputs('Work_order_number'), '</p>')",
+                                "emailMessage/From": "@outputs('Config')?['SharedMailbox']",
+                                "emailMessage/Importance": "Normal"
+                              },
+                              "host": {
+                                "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365",
+                                "connection": "shared_office365",
+                                "operationId": "SendEmailV2"
+                              }
+                            },
+                            "runAfter": {
+                              "Reply_with_work_order_number": [
+                                "Failed",
+                                "TimedOut"
+                              ]
+                            },
+                            "metadata": {
+                              "operationMetadataId": "0dcc2b91-4157-4af8-a04d-38db375071a0"
+                            }
+                          },
+                          "Notify_admin_of_WO_failure": {
+                            "type": "OpenApiConnection",
+                            "inputs": {
+                              "parameters": {
+                                "emailMessage/To": "@outputs('Config')?['AdminEmail']",
+                                "emailMessage/Subject": "@concat('Remedy work order creation failed: ', coalesce(triggerOutputs()?['body/subject'],'(no subject)'))",
+                                "emailMessage/Body": "@concat('<p>The flow could not create a Remedy work order.</p><p><b>Sender:</b> ', triggerOutputs()?['body/from'], '<br><b>Subject:</b> ', coalesce(triggerOutputs()?['body/subject'],''), '<br><b>Decision:</b> ', outputs('Decision'), '<br><b>Login step:</b> ', actions('Remedy_login_WO')?['status'], ' ', actions('Remedy_login_WO')?['code'], '<br><b>Create step:</b> ', actions('Create_Remedy_work_order')?['status'], ' ', actions('Create_Remedy_work_order')?['code'], '<br><b>Remedy said:</b> ', string(coalesce(actions('Create_Remedy_work_order')?['outputs']?['body'],'')), '</p><p><a href=\"https://make.powerautomate.com/environments/', workflow()?['tags']?['environmentName'], '/flows/', workflow()?['name'], '/runs/', workflow()?['run']?['name'], '\">Open this run</a></p>')",
+                                "emailMessage/Importance": "High"
+                              },
+                              "host": {
+                                "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365",
+                                "connection": "shared_office365",
+                                "operationId": "SendEmailV2"
+                              }
+                            },
+                            "runAfter": {
+                              "Try_create_work_order": [
+                                "Failed",
+                                "TimedOut"
+                              ]
+                            },
+                            "metadata": {
+                              "operationMetadataId": "8b55da6d-a016-47a0-a469-055594eed897"
+                            }
+                          }
+                        }
+                      },
+                      "metadata": {
+                        "operationMetadataId": "09eb9519-6c52-48d0-9b24-7db2d0366b66"
+                      }
+                    }
+                  },
+                  "else": {
+                    "actions": {}
+                  },
+                  "runAfter": {
+                    "Already_ticketed": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "daed2c51-b972-4a11-859f-88320fc6207b"
+                  }
+                }
+              },
+              "else": {
+                "actions": {}
+              },
+              "runAfter": {
+                "Decision": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "f79d0fff-571e-4ac7-99e8-e817bbf045bb"
+              }
+            }
+          },
+          "else": {
+            "actions": {}
+          },
+          "runAfter": {
+            "Config": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "25e94129-8faa-4254-abc6-8d5d4e5c9c91"
+          }
+        }
+      }
+    }
+  },
+  "schemaVersion": "1.0.0.0"
+}

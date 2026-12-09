@@ -1,0 +1,15 @@
+# Secrets and local configuration
+*.env
+.env*
+secrets.*
+*.pfx
+*.key
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Unpacked solution scratch folders
+tmp/
